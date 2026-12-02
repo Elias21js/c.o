@@ -1,0 +1,43 @@
+# Gera o APK do app C.O
+#
+# ATENÇÃO, TEM QUE DESCOMPACTAR EM DOIS MOMENTOS:
+# 1) O projeto (ajudantes-github.zip): pode enviar compactado para o GitHub.
+#    O passo "DESCOMPACTAR o projeto" abaixo abre o zip sozinho.
+# 2) O resultado: o GitHub entrega o "C.O-apk" dentro de um ZIP.
+#    No celular, DESCOMPACTE esse zip e só depois toque no app-debug.apk.
+
+name: Gerar APK C.O
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: DESCOMPACTAR o projeto (ajudantes-github.zip)
+        run: |
+          if [ -f ajudantes-github.zip ]; then
+            rm -rf ajudantes-android
+            unzip -o ajudantes-github.zip 'ajudantes-android/*'
+          fi
+          test -f ajudantes-android/settings.gradle || { echo "Envie o ajudantes-github.zip na raiz do repositório"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Compilar o APK
+        run: gradle -p ajudantes-android assembleDebug --no-daemon
+
+      - name: Entregar o APK (baixa como ZIP, precisa descompactar)
+        uses: actions/upload-artifact@v4
+        with:
+          name: C.O-apk
+          path: ajudantes-android/app/build/outputs/apk/debug/app-debug.apk
